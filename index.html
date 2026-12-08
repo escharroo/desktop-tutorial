@@ -496,6 +496,20 @@
   .cta-panel .btn:hover{ background:#3F5A5E; }
   .cta-panel .btn:focus-visible{ outline-color:#fff; }
 </style>
+<script>
+  // ---------- Visitor counts (GoatCounter: no cookies, no personal data) ----------
+  // Fill in the GoatCounter site code (the part before .goatcounter.com) to switch counting on.
+  window.TS_GC_CODE = "trisynch";
+  (function(){
+    if (!window.TS_GC_CODE) return;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://gc.zgo.at/count.js";
+    s.setAttribute("data-goatcounter", "https://" + window.TS_GC_CODE + ".goatcounter.com/count");
+    s.setAttribute("data-goatcounter-settings", JSON.stringify({ path: (location.pathname.indexOf("/test/") > -1 ? "test" : "") + location.pathname }));
+    document.head.appendChild(s);
+  })();
+</script>
 </head>
 <body>
 
@@ -540,7 +554,7 @@
         <li>Three are about your people: head, heart and hands. People need to be capable, committed and enabled to act, with the authority, tools, processes and information to deliver.</li>
       </ul>
       <p class="lede">The system sets the ceiling. Your people decide how close you get to it. Find out which friction point is holding everything back, and which one to fix first.</p>
-      <p class="privacy-line">Your answers stay in your browser while you work through it. Nothing is sent to TriSynch unless you ask for your results by email at the end.</p>
+      <p class="privacy-line">Your answers stay in your browser while you work through it. They are only sent to TriSynch if you ask for your results by email at the end. The page counts visits anonymously, without cookies.</p>
 
       <hr class="dotted-rule">
 
@@ -624,7 +638,7 @@
         <div class="strip-row-label" style="margin-top:20px;" id="fireRowLabel">Your people</div>
         <div class="strip-row fire-row" id="fireStripRow"></div>
       </div>
-      <p class="no-total-note"><strong>The dashboard doesn&rsquo;t show an average score</strong> because a system with one broken friction point and six strong ones performs like the broken one. A combined number would hide precisely what you came here to find. Read the seven separately. First check which row sits lower, the system or your people. Then look at the individual scores.</p>
+      <p class="no-total-note" id="noTotalNote"><strong>The dashboard doesn&rsquo;t show an average score</strong> because a system with one broken friction point and six strong ones performs like the broken one. A combined number would hide precisely what you came here to find. Read the seven separately. First check which row sits lower, the system or your people. Then look at the individual scores.</p>
 
       <div id="constraintArea"></div>
 
@@ -635,8 +649,8 @@
       <div class="email-block" id="emailBlock">
         <form id="emailForm" novalidate>
           <div class="gate-kicker">The rest of your results</div>
-          <h3 id="gateTitle">Your first move is ready</h3>
-          <p class="email-sub">Tell me where to send it. You&rsquo;ll get:</p>
+          <h3 id="gateTitle">Your full results are ready</h3>
+          <p class="email-sub">Tell me where to send them. You&rsquo;ll get:</p>
           <ul class="gate-list" id="gateList"></ul>
           <div class="email-fields">
             <label for="emName">First name
@@ -680,9 +694,9 @@
 
       <div class="cta-panel">
         <p class="cta-belief">Strategy moves at the speed of the people running it.</p>
-        <h3 style="color:#fff;">Bring your seven scores.</h3>
+        <h3 style="color:#fff;" id="ctaTitle">Bring your seven scores.</h3>
         <p>Talk it through with me. Thirty minutes, and you'll know what your constraint is costing you and what it takes to clear it.</p>
-        <a class="btn" href="https://outlook.office.com/bookwithme/user/e1c3b728c68b46a3b61120787fb7885c@trisynch.com/meetingtype/OCOqTT460keNa_p5IpkAug2?anonymous&amp;ismsaljsauthenabled&amp;ep=mlink" target="_blank" rel="noopener">Start a conversation &rarr;</a>
+        <a class="btn" id="ctaBookBtn" href="https://outlook.office.com/bookwithme/user/e1c3b728c68b46a3b61120787fb7885c@trisynch.com/meetingtype/OCOqTT460keNa_p5IpkAug2?anonymous&amp;ismsaljsauthenabled&amp;ep=mlink" target="_blank" rel="noopener">Start a conversation &rarr;</a>
       </div>
 
       <footer>
@@ -713,6 +727,16 @@
     4: { name: "Integrated", desc: "Execution is consistent and part of how the organisation operates." },
     5: { name: "Strategic", desc: "Execution keeps improving based on learning and results." }
   };
+
+  // ---------- Step counts (see TS_GC_CODE in the head) ----------
+  function track(name){
+    try {
+      var prefix = location.pathname.indexOf("/test/") > -1 ? "test-" : "";
+      if (window.goatcounter && window.goatcounter.count) {
+        window.goatcounter.count({ path: prefix + name, title: name, event: true });
+      }
+    } catch (e) { /* counting must never break the page */ }
+  }
 
   var MACHINE_ORDER = ["priorities", "ownership", "accountability", "communication"];
   var FIRE_ORDER = ["capability", "commitment", "enablement"];
@@ -977,10 +1001,12 @@
       return;
     }
     currentQuestionIndex = 0;
+    track("2-questions-begun");
     renderQuestion(0);
   });
 
   document.getElementById("startBtn").addEventListener("click", function(){
+    track("1-start");
     teamNameInput.value = state.teamName || "";
     setDecisionShaping(state.decisionShaping);
     showScreen("screen-setup");
@@ -1059,6 +1085,9 @@
       hideProgress();
       state.completed = true;
       saveState();
+      track("3-results-shown");
+      var c = getPrimaryConstraint(state.scores, state.decisionShaping);
+      track("constraint-" + (c ? c.key : "none"));
       renderResults();
     }
   }
@@ -1143,8 +1172,12 @@
         '<div class="constraint-block">' +
           '<span class="layer-pill">' + (el.layer === "machine" ? "The system" : "Your people") + '</span>' +
           '<div class="element-name">' + el.name + '</div>' +
-          '<p class="recognise"><strong>You will recognise it if</strong>' + fm.recognise + '</p>' +
-          '<p class="constraint-extra">' + extra + '</p>' +
+          (unlocked
+            ? '<p class="recognise"><strong>You will recognise it if</strong>' + fm.recognise + '</p>' +
+              '<p class="constraint-extra">' + extra + '</p>'
+            : '<p class="constraint-extra">This is the friction point setting the ceiling for ' +
+              (state.teamName && state.teamName.trim() ? escapeHtml(state.teamName.trim()) : 'this team') +
+              '. Until it moves, improvements on the other six will not show up in results.</p>') +
         '</div>';
 
       firstMoveArea.innerHTML = !unlocked ? "" :
@@ -1191,6 +1224,9 @@
       escapeHtml(dateStr) + (state.teamName ? " &middot; " + escapeHtml(state.teamName) : "") + " &middot; trisynch.com";
 
     document.getElementById("fullOnly").hidden = !unlocked;
+    document.getElementById("scoreStrip").hidden = !unlocked;
+    document.getElementById("noTotalNote").hidden = !unlocked;
+    document.getElementById("ctaTitle").textContent = unlocked ? "Bring your seven scores." : "Bring your constraint.";
     document.getElementById("emailBlock").hidden = unlocked && !emailFailed;
     if (!unlocked) buildGate(constraint, patternKey);
 
@@ -1202,12 +1238,15 @@
     var items = [];
     if (constraint) {
       var name = ELEMENTS[constraint.key].name;
-      document.getElementById("gateTitle").textContent = "Your first move is ready";
+      document.getElementById("gateTitle").textContent = "Your full results are ready";
+      items.push("All seven scores on one dashboard, so you can see whether the system or your people sit lower");
+      items.push("How to recognise " + escapeHtml(name) + " in your team, and why it sets the ceiling");
       items.push("What to do about " + escapeHtml(name) + " in the next 30 days");
       items.push("What to watch for at 90 days");
       items.push("The mistake to avoid while you fix it");
     } else {
-      document.getElementById("gateTitle").textContent = "Your next step is ready";
+      document.getElementById("gateTitle").textContent = "Your full results are ready";
+      items.push("All seven scores on one dashboard");
       items.push("How to test whether this score holds up");
       items.push("What to look for in the answers you get back");
     }
@@ -1329,6 +1368,7 @@
 
     function fail(){
       // A broken form should never cost someone their results: show everything.
+      track("email-failed");
       emailFailed = true;
       unlocked = true;
       renderResults();
@@ -1341,6 +1381,7 @@
       .then(function(r){ return r.json(); })
       .then(function(data){
         if (data && data.success) {
+          track("4-email-sent");
           document.getElementById("emDoneAddress").textContent = email;
           emailForm.hidden = true;
           emDone.hidden = false;
@@ -1376,6 +1417,7 @@
     // never overwrites the viewer's own progress on this device.
     var linked = stateFromHash();
     if (linked) {
+      track("results-reopened-from-email");
       state = linked;
       unlocked = true;
       renderResults();
@@ -1423,6 +1465,8 @@
 
     showScreen("screen-intro");
   }
+
+  document.getElementById("ctaBookBtn").addEventListener("click", function(){ track("book-call-clicked"); });
 
   boot();
 
