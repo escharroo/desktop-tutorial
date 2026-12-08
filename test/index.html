@@ -1251,23 +1251,25 @@
   }
 
   function buildGate(constraint, patternKey){
+    // Lists only what the email itself holds; the rest is named as part of the dashboard link.
     var items = [];
+    var onDashboard = [];
+    document.getElementById("gateTitle").textContent = "Your full results are ready";
     if (constraint) {
-      var name = ELEMENTS[constraint.key].name;
-      document.getElementById("gateTitle").textContent = "Your full results are ready";
-      items.push("All seven scores on one dashboard, so you can see whether the system or your people sit lower");
-      items.push("How to recognise " + escapeHtml(name) + " in your team, and why it sets the ceiling");
-      items.push("What to do about " + escapeHtml(name) + " in the next 30 days");
+      var name = escapeHtml(ELEMENTS[constraint.key].name);
+      items.push("What to do about " + name + " in the next 30 days");
       items.push("What to watch for at 90 days");
       items.push("The mistake to avoid while you fix it");
+      onDashboard.push("how to recognise " + name + " in your team");
     } else {
-      document.getElementById("gateTitle").textContent = "Your full results are ready";
-      items.push("All seven scores on one dashboard");
       items.push("How to test whether this score holds up");
       items.push("What to look for in the answers you get back");
     }
-    if (patternKey) items.push("The stall pattern your scores match, and the trap that comes with it");
-    items.push("A link that reopens this full dashboard whenever you need it");
+    items.push("Your scores for all seven friction points");
+    if (patternKey) onDashboard.push("the stall pattern your scores match");
+    items.push(onDashboard.length
+      ? "A link to your full dashboard, which also shows " + onDashboard.join(" and ")
+      : "A link that reopens your full dashboard whenever you need it");
     document.getElementById("gateList").innerHTML = items.map(function(t){ return "<li>" + t + "</li>"; }).join("");
   }
 
