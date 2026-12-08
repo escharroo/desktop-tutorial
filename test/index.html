@@ -642,7 +642,7 @@
         <div class="strip-row" id="machineStripRow"></div>
         <div class="strip-row-label" style="margin-top:20px;" id="fireRowLabel">Your people</div>
         <div class="strip-row fire-row" id="fireStripRow"></div>
-        <p class="strip-locked-note" id="stripLockedNote" hidden>Your scores for all seven are in your full results.</p>
+        <p class="strip-locked-note" id="stripLockedNote" hidden>Your scores for the other six are in your full results.</p>
       </div>
       <p class="no-total-note" id="noTotalNote"><strong>The dashboard doesn&rsquo;t show an average score</strong> because a system with one broken friction point and six strong ones performs like the broken one. A combined number would hide precisely what you came here to find. Read the seven separately. First check which row sits lower, the system or your people. Then look at the individual scores.</p>
 
@@ -1134,10 +1134,10 @@
       var score = state.scores[key];
       var stage = STAGE_LADDER[score];
       var isConstraint = key === constraintKey;
-      // Locked view: names and the constraint only, never a score or stage.
+      // Locked view: names, plus the constraint's own score; the other six stay blank.
       return '<div class="strip-tile' + (isConstraint ? ' constraint' : '') + '">' +
         '<div class="tile-name">' + ELEMENTS[key].name + '</div>' +
-        (unlocked
+        (unlocked || isConstraint
           ? '<div class="tile-score">' + score + '</div><div class="tile-stage">' + stage.name + '</div>'
           : '<div class="tile-score tile-hidden" aria-label="Score in your full results">&ndash;</div>') +
         (isConstraint ? '<div class="tile-flag">Constraint</div>' : '') +
@@ -1183,7 +1183,14 @@
           (unlocked
             ? '<p class="recognise"><strong>You will recognise it if</strong>' + fm.recognise + '</p>' +
               '<p class="constraint-extra">' + extra + '</p>'
-            : '<p class="constraint-extra">This is the friction point setting the ceiling for ' +
+            : '<p class="constraint-extra">' +
+              (constraint.type === "fire"
+                ? (state.decisionShaping
+                    ? 'A team this critical to the strategy needs stage 4 (' + STAGE_LADDER[4].name + '). '
+                    : 'This team needs at least stage 3 (' + STAGE_LADDER[3].name + '). ') +
+                  el.name + ' is at ' + scores[constraintKey] + ' (' + STAGE_LADDER[scores[constraintKey]].name + '). '
+                : '') +
+              'This is the friction point setting the ceiling for ' +
               (state.teamName && state.teamName.trim() ? escapeHtml(state.teamName.trim()) : 'this team') +
               '. Until it moves, improvements on the other six will not show up in results.</p>') +
         '</div>';
